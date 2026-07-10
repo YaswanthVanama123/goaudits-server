@@ -340,35 +340,51 @@ export class MongoReportRepository implements ReportRepository {
     };
   }
 
-  async recentActivity(limit = 30): Promise<ActivityItem[]> {
-    const docs = (await ReportModel.find(
-      { 'attempts.0': { $exists: true } },
-      'subject siteName attempts',
-    ).lean()) as unknown as Array<Record<string, unknown>>;
+  async activityPage(page = 1, pageSize = 25): Promise<Paginated<ActivityItem>> {
+    const p = Math.max(1, page);
+    const size = Math.min(200, Math.max(1, pageSize));
+    const [facet] = await ReportModel.aggregate<{
+      items: Array<Record<string, unknown>>;
+      total: Array<{ n: number }>;
+    }>([
+      { $match: { 'attempts.0': { $exists: true } } },
+      { $unwind: '$attempts' },
+      { $sort: { 'attempts.createdAt': -1 } },
+      {
+        $facet: {
+          items: [
+            { $skip: (p - 1) * size },
+            { $limit: size },
+            {
+              $project: {
+                _id: 0,
+                id: { $toString: '$attempts._id' },
+                reportId: { $toString: '$_id' },
+                reportTitle: { $ifNull: ['$siteName', { $ifNull: ['$subject', '(untitled)'] }] },
+                status: '$attempts.status',
+                detail: '$attempts.detail',
+                createdAt: '$attempts.createdAt',
+              },
+            },
+          ],
+          total: [{ $count: 'n' }],
+        },
+      },
+    ]);
 
-    const items: ActivityItem[] = [];
-    for (const d of docs) {
-      const title = (d.siteName as string) || (d.subject as string) || '(untitled)';
-      const attempts =
-        (d.attempts as Array<{
-          _id?: unknown;
-          status?: string;
-          detail?: string;
-          createdAt?: Date;
-        }>) ?? [];
-      for (const a of attempts) {
-        const created = a.createdAt instanceof Date ? a.createdAt : new Date(0);
-        items.push({
-          id: String(a._id ?? ''),
-          reportId: String(d._id),
-          reportTitle: title,
-          status: (a.status as SyncAttemptStatus) ?? 'failed',
-          detail: a.detail || undefined,
-          createdAt: created.toISOString(),
-        });
-      }
-    }
-    items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return items.slice(0, limit);
+    const rows = facet?.items ?? [];
+    const total = facet?.total?.[0]?.n ?? 0;
+    const items: ActivityItem[] = rows.map((r) => {
+      const created = r.createdAt instanceof Date ? r.createdAt : new Date(String(r.createdAt));
+      return {
+        id: String(r.id ?? ''),
+        reportId: String(r.reportId ?? ''),
+        reportTitle: String(r.reportTitle ?? '(untitled)'),
+        status: (r.status as SyncAttemptStatus) ?? 'failed',
+        detail: (r.detail as string) || undefined,
+        createdAt: Number.isNaN(created.getTime()) ? new Date(0).toISOString() : created.toISOString(),
+      };
+    });
+    return { items, total };
   }
 }

@@ -149,7 +149,7 @@ export interface ReportRepository {
   addAttempt(reportId: string, status: SyncAttemptStatus, detail?: string): Promise<void>;
   listAttempts(reportId: string): Promise<SyncAttempt[]>;
   stats(): Promise<ReportStats>;
-  recentActivity(limit?: number): Promise<ActivityItem[]>;
+  activityPage(page?: number, pageSize?: number): Promise<Paginated<ActivityItem>>;
 }
 
 export interface MailSyncState {

@@ -59,8 +59,9 @@ export class ReportService {
     return this.repo.stats();
   }
 
-  async activity(limit = 30): Promise<ActivityResponse> {
-    return { items: await this.repo.recentActivity(limit) };
+  async activity(page = 1, pageSize = 25): Promise<ActivityResponse> {
+    const { items, total } = await this.repo.activityPage(page, pageSize);
+    return { items, total, page, pageSize };
   }
 
   async updateFields(id: string, fields: ParsedAuditFields): Promise<AuditReport> {

@@ -62,6 +62,9 @@ export interface ActivityItem {
 }
 export interface ActivityResponse {
   items: ActivityItem[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface AppSettings {
