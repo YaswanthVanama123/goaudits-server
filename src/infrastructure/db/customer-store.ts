@@ -82,7 +82,7 @@ export class MongoCustomerStore implements CustomerStore {
     return { created, updated, errors };
   }
 
-  async search(query: string, page = 1, pageSize = 25): Promise<Paginated<CustomerRef>> {
+  async search(query: string, page = 1, pageSize = 15): Promise<Paginated<CustomerRef>> {
     const q = query.trim();
     const filter = q
       ? {

@@ -58,7 +58,7 @@ export class MongoCompanyStore implements CompanyStore {
     return { created, updated, errors };
   }
 
-  async search(query: string, page = 1, pageSize = 25): Promise<Paginated<BiginCompany>> {
+  async search(query: string, page = 1, pageSize = 15): Promise<Paginated<BiginCompany>> {
     const q = query.trim();
     const filter = q
       ? {
@@ -122,18 +122,35 @@ export class MongoCompanyStore implements CompanyStore {
     }));
   }
 
-  async companiesMissingCnr(limit = 100): Promise<Array<{ biginId: string; name: string }>> {
-    const docs = await BiginCompanyModel.find({
+  async companiesMissingCnr(
+    page = 1,
+    pageSize = 15,
+  ): Promise<Paginated<{ biginId: string; name: string }>> {
+    const p = Math.max(1, page);
+    const size = Math.min(200, Math.max(1, pageSize));
+    const filter = {
       $or: [{ accountNumber: null }, { accountNumber: '' }, { accountNumber: { $exists: false } }],
-    })
-      .sort({ name: 1 })
-      .limit(Math.max(1, limit))
-      .select('biginId name')
-      .lean();
-    return (docs as Array<Record<string, unknown>>).map((d) => ({
+    };
+    const [docs, total] = await Promise.all([
+      BiginCompanyModel.find(filter)
+        .sort({ name: 1 })
+        .skip((p - 1) * size)
+        .limit(size)
+        .select('biginId name')
+        .lean(),
+      BiginCompanyModel.countDocuments(filter),
+    ]);
+    const items = (docs as Array<Record<string, unknown>>).map((d) => ({
       biginId: String(d.biginId ?? ''),
       name: str(d.name) ?? 'Unnamed company',
     }));
+    return { items, total };
+  }
+
+  async missingCnrCount(): Promise<number> {
+    return BiginCompanyModel.countDocuments({
+      $or: [{ accountNumber: null }, { accountNumber: '' }, { accountNumber: { $exists: false } }],
+    });
   }
 
   async accountNumberIndex(): Promise<Map<string, { biginId: string; name: string }>> {

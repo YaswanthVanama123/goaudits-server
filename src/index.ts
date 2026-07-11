@@ -2,6 +2,7 @@ import { biginConfigured, env, imapConfigured } from './config/env';
 import { buildContainer } from './container';
 import { connectMongo, disconnectMongo } from './infrastructure/db/mongoose';
 import { ReportModel } from './infrastructure/db/models';
+import { startCompanySync } from './interface/jobs/company-sync';
 import { startCustomerSync } from './interface/jobs/customer-sync';
 import { startPoller } from './interface/jobs/poller';
 import { logger } from './lib/logger';
@@ -27,6 +28,7 @@ async function main(): Promise<void> {
   });
 
   startPoller(container);
+  startCompanySync(container);
   startCustomerSync(container);
 
   const shutdown = async (signal: string): Promise<void> => {

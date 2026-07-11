@@ -25,7 +25,7 @@ function toLocationRef(doc: Record<string, unknown>): LocationRef {
 }
 
 export class MongoLocationDirectory implements LocationDirectory {
-  async searchLocations(query: string, page = 1, pageSize = 25): Promise<Paginated<LocationRef>> {
+  async searchLocations(query: string, page = 1, pageSize = 15): Promise<Paginated<LocationRef>> {
     const q = query.trim();
     const filter = q
       ? {

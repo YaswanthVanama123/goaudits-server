@@ -1,4 +1,4 @@
-import type { LoginResponse, User, UserRole } from '@shared';
+import type { LoginResponse, User, UserRole, UsersResponse } from '@shared';
 import type { UserRecord, UserStore } from '../domain/ports';
 import { AppError, ValidationError } from '../lib/errors';
 import { hashPassword, signToken, verifyPassword, verifyToken } from '../lib/auth';
@@ -57,8 +57,9 @@ export class AuthService {
     return toUser(user);
   }
 
-  async list(): Promise<User[]> {
-    return (await this.users.list()).map(toUser);
+  async list(page = 1, pageSize = 15): Promise<UsersResponse> {
+    const { items, total } = await this.users.list(page, pageSize);
+    return { users: items.map(toUser), total, page, pageSize };
   }
 
   async create(username: string, password: string, role: UserRole): Promise<User> {

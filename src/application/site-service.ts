@@ -26,7 +26,7 @@ export class SiteService {
       lastStatus: s.lastStatus,
       syncedCount: s.syncedCount,
     }));
-    return { items: summaries, total, page: query.page ?? 1, pageSize: query.pageSize ?? 25 };
+    return { items: summaries, total, page: query.page ?? 1, pageSize: query.pageSize ?? 15 };
   }
 
   async detail(cnr: string): Promise<SiteDetailResponse> {

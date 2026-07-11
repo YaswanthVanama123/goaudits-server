@@ -2,7 +2,7 @@ import { IngestReports } from './application/ingest-reports';
 import { AuthService } from './application/auth-service';
 import { DataQualityService } from './application/data-quality-service';
 import { ReportService } from './application/report-service';
-import { RunLog } from './application/run-log';
+import { RunLock } from './application/run-lock';
 import { SiteService } from './application/site-service';
 import { SyncCompanies } from './application/sync-companies';
 import { SyncCustomers } from './application/sync-customers';
@@ -18,6 +18,7 @@ import type {
   LocationDirectory,
   MailSource,
   ReportRepository,
+  RunLogStore,
 } from './domain/ports';
 import { BiginClient } from './infrastructure/crm/bigin-client';
 import { MongoBiginTokenStore } from './infrastructure/crm/bigin-token-store';
@@ -25,6 +26,7 @@ import { MongoCompanyStore } from './infrastructure/db/company-store';
 import { MongoCustomerStore } from './infrastructure/db/customer-store';
 import { MongoMailSyncStateStore } from './infrastructure/db/mail-sync-state-store';
 import { MongoReportRepository } from './infrastructure/db/report-repository';
+import { MongoRunLogStore } from './infrastructure/db/run-log-store';
 import { MongoUserStore } from './infrastructure/db/user-store';
 import { MongoLocationDirectory } from './infrastructure/db/reference-directory';
 import { ImapMailSource } from './infrastructure/mail/imap-mail-source';
@@ -50,7 +52,8 @@ export interface Container {
   ingestReports: IngestReports;
   siteService: SiteService;
   dataQuality: DataQualityService;
-  runLog: RunLog;
+  runLog: RunLogStore;
+  runLock: RunLock;
   authService: AuthService;
   logger: typeof logger;
 }
@@ -125,7 +128,8 @@ export function buildContainer(): Container {
   const reportService = new ReportService(repo);
   const siteService = new SiteService(repo, companies);
   const dataQuality = new DataQualityService(repo, companies);
-  const runLog = new RunLog();
+  const runLog = new MongoRunLogStore();
+  const runLock = new RunLock();
   const authService = new AuthService(new MongoUserStore(), {
     secret: env.AUTH_SECRET,
     ttlSeconds: env.AUTH_TOKEN_TTL_HOURS * 3600,
@@ -149,6 +153,7 @@ export function buildContainer(): Container {
     siteService,
     dataQuality,
     runLog,
+    runLock,
     authService,
     logger,
   };

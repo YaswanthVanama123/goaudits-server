@@ -29,7 +29,7 @@ export function reportsRouter(c: Container): Router {
       const status = req.query.status ? statusSchema.parse(req.query.status) : undefined;
       const search = typeof req.query.search === 'string' ? req.query.search : undefined;
       const page = Number(req.query.page) || 1;
-      const pageSize = Number(req.query.pageSize) || 25;
+      const pageSize = Number(req.query.pageSize) || 15;
       res.json(await c.reportService.list({ status, search, page, pageSize }));
     }),
   );
@@ -45,7 +45,7 @@ export function reportsRouter(c: Container): Router {
     '/activity',
     asyncHandler(async (req, res) => {
       const page = Number(req.query.page) || 1;
-      const pageSize = Number(req.query.pageSize) || 25;
+      const pageSize = Number(req.query.pageSize) || 15;
       res.json(await c.reportService.activity(page, pageSize));
     }),
   );

@@ -12,6 +12,7 @@ import { customersRouter } from './interface/http/routes/customers';
 import { automationRouter } from './interface/http/routes/automation';
 import { dataQualityRouter } from './interface/http/routes/data-quality';
 import { healthRouter } from './interface/http/routes/health';
+import { historyRouter } from './interface/http/routes/history';
 import { ingestRouter } from './interface/http/routes/ingest';
 import { locationsRouter } from './interface/http/routes/locations';
 import { reportsRouter } from './interface/http/routes/reports';
@@ -39,6 +40,7 @@ export function createServer(c: Container): Express {
   app.use('/api/sites', auth, sitesRouter(c));
   app.use('/api/data-quality', auth, dataQualityRouter(c));
   app.use('/api/automation', auth, automationRouter(c));
+  app.use('/api/history', auth, historyRouter(c));
   app.use('/api/locations', auth, locationsRouter(c));
   app.use('/api/customers', auth, customersRouter(c));
   app.use('/api/companies', auth, companiesRouter(c));

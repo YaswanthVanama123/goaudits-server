@@ -14,7 +14,9 @@ export function automationRouter(c: Container): Router {
         ingestCron: env.INGEST_CRON,
         autoIngest: env.AUTO_INGEST,
         autoSync: env.AUTO_SYNC,
-        runs: c.runLog.recent(30),
+        companySyncCron: env.COMPANY_SYNC_CRON,
+        autoCompanySync: env.AUTO_COMPANY_SYNC,
+        runs: await c.runLog.recent(30),
       };
       res.json(body);
     }),

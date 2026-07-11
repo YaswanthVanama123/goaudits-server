@@ -120,7 +120,7 @@ export class MongoReportRepository implements ReportRepository {
       filter.$or = [{ subject: rx }, { siteName: rx }, { fromAddress: rx }, { clientName: rx }];
     }
     const page = Math.max(1, query.page ?? 1);
-    const pageSize = Math.min(200, Math.max(1, query.pageSize ?? 25));
+    const pageSize = Math.min(200, Math.max(1, query.pageSize ?? 15));
     const [docs, total] = await Promise.all([
       ReportModel.find(filter)
         .sort({ receivedAt: -1 })
@@ -150,7 +150,7 @@ export class MongoReportRepository implements ReportRepository {
       match.$or = [{ routeStarAccountNumber: rx }, { subject: rx }, { siteName: rx }];
     }
     const page = Math.max(1, query.page ?? 1);
-    const pageSize = Math.min(200, Math.max(1, query.pageSize ?? 25));
+    const pageSize = Math.min(200, Math.max(1, query.pageSize ?? 15));
 
     const [facet] = await ReportModel.aggregate<{
       items: Array<Record<string, unknown>>;
@@ -192,13 +192,37 @@ export class MongoReportRepository implements ReportRepository {
     return { items, total };
   }
 
-  async unmatchedAccountNumbers(): Promise<Array<{ cnr: string; count: number }>> {
-    const grouped = await ReportModel.aggregate<{ _id: string; count: number }>([
+  async unmatchedAccountNumbers(
+    page = 1,
+    pageSize = 15,
+  ): Promise<Paginated<{ cnr: string; count: number }>> {
+    const p = Math.max(1, page);
+    const size = Math.min(200, Math.max(1, pageSize));
+    const [facet] = await ReportModel.aggregate<{
+      items: Array<{ _id: string; count: number }>;
+      total: Array<{ n: number }>;
+    }>([
       { $match: { status: 'unmatched', routeStarAccountNumber: { $nin: [null, ''] } } },
       { $group: { _id: '$routeStarAccountNumber', count: { $sum: 1 } } },
       { $sort: { count: -1 } },
+      {
+        $facet: {
+          items: [{ $skip: (p - 1) * size }, { $limit: size }],
+          total: [{ $count: 'n' }],
+        },
+      },
     ]);
-    return grouped.map((g) => ({ cnr: String(g._id), count: g.count }));
+    const items = (facet?.items ?? []).map((g) => ({ cnr: String(g._id), count: g.count }));
+    return { items, total: facet?.total?.[0]?.n ?? 0 };
+  }
+
+  async unmatchedCnrCount(): Promise<number> {
+    const res = await ReportModel.aggregate<{ n: number }>([
+      { $match: { status: 'unmatched', routeStarAccountNumber: { $nin: [null, ''] } } },
+      { $group: { _id: '$routeStarAccountNumber' } },
+      { $count: 'n' },
+    ]);
+    return res[0]?.n ?? 0;
   }
 
   async counts(): Promise<Record<ReportStatus, number>> {
@@ -346,7 +370,7 @@ export class MongoReportRepository implements ReportRepository {
     };
   }
 
-  async activityPage(page = 1, pageSize = 25): Promise<Paginated<ActivityItem>> {
+  async activityPage(page = 1, pageSize = 15): Promise<Paginated<ActivityItem>> {
     const p = Math.max(1, page);
     const size = Math.min(200, Math.max(1, pageSize));
     const [facet] = await ReportModel.aggregate<{

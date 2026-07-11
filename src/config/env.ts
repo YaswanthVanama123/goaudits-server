@@ -45,6 +45,8 @@ const EnvSchema = z.object({
   INGEST_CRON: z.string().default('0 */5 * * *'),
   AUTO_INGEST: boolish(true),
   AUTO_SYNC: boolish(true),
+  COMPANY_SYNC_CRON: z.string().default('30 4,9,14,19,23 * * *'),
+  AUTO_COMPANY_SYNC: boolish(true),
 
   AUTH_SECRET: z.string().default('goaudits-dev-secret-change-me'),
   AUTH_TOKEN_TTL_HOURS: z.coerce.number().int().positive().default(12),

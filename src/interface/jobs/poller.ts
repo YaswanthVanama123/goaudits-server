@@ -13,9 +13,13 @@ export function startPoller(c: Container): void {
   }
 
   cron.schedule(env.INGEST_CRON, async () => {
+    if (!c.runLock.tryAcquire('scheduled')) {
+      c.logger.info('scheduled ingest skipped — a run is already in progress');
+      return;
+    }
     try {
       const result = await c.ingestReports.run();
-      c.runLog.record('scheduled', {
+      await c.runLog.record('scheduled', {
         fetched: result.fetched,
         created: result.created,
         synced: result.autoSynced,
@@ -27,6 +31,8 @@ export function startPoller(c: Container): void {
         { err: err instanceof Error ? err.message : String(err) },
         'scheduled ingest failed',
       );
+    } finally {
+      c.runLock.release();
     }
   });
 

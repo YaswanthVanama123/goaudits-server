@@ -38,7 +38,7 @@ export class ReportService {
       reports: items.map(toAuditReport),
       total,
       page: query.page ?? 1,
-      pageSize: query.pageSize ?? 25,
+      pageSize: query.pageSize ?? 15,
       counts,
     };
   }
@@ -59,7 +59,7 @@ export class ReportService {
     return this.repo.stats();
   }
 
-  async activity(page = 1, pageSize = 25): Promise<ActivityResponse> {
+  async activity(page = 1, pageSize = 15): Promise<ActivityResponse> {
     const { items, total } = await this.repo.activityPage(page, pageSize);
     return { items, total, page, pageSize };
   }

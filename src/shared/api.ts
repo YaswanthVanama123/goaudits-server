@@ -125,21 +125,39 @@ export interface UnmatchedCnr {
   cnr: string;
   count: number;
 }
+export interface CompanyRefLite {
+  biginId: string;
+  name: string;
+}
 export interface DataQualityResponse {
   companiesTotal: number;
   duplicateCnrs: DuplicateCnr[];
-  companiesMissingCnr: Array<{ biginId: string; name: string }>;
-  unmatchedCnrs: UnmatchedCnr[];
+  missingCount: number;
+  unmatchedCount: number;
+}
+export interface MissingCnrResponse {
+  items: CompanyRefLite[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+export interface UnmatchedCnrResponse {
+  items: UnmatchedCnr[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
-export type RunKind = 'scheduled' | 'fetch' | 'sync';
+export type RunKind = 'scheduled' | 'fetch' | 'sync' | 'companies';
 export interface RunLogEntry {
   id: string;
   kind: RunKind;
   at: string;
+  by?: string;
   fetched?: number;
   created?: number;
   synced?: number;
+  updated?: number;
   unmatched?: number;
   skipped?: number;
   failed?: number;
@@ -149,7 +167,21 @@ export interface AutomationResponse {
   ingestCron: string;
   autoIngest: boolean;
   autoSync: boolean;
+  companySyncCron: string;
+  autoCompanySync: boolean;
   runs: RunLogEntry[];
+}
+export interface HistoryResponse {
+  items: RunLogEntry[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+export interface SyncStatus {
+  running: boolean;
+  kind?: RunKind;
+  startedAt?: string;
+  by?: string;
 }
 
 export type UserRole = 'admin' | 'member';
@@ -168,4 +200,7 @@ export interface LoginResponse {
 }
 export interface UsersResponse {
   users: User[];
+  total: number;
+  page: number;
+  pageSize: number;
 }

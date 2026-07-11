@@ -18,8 +18,10 @@ export function usersRouter(c: Container): Router {
 
   r.get(
     '/',
-    asyncHandler(async (_req, res) => {
-      res.json({ users: await c.authService.list() });
+    asyncHandler(async (req, res) => {
+      const page = Number(req.query.page) || 1;
+      const pageSize = Number(req.query.pageSize) || 15;
+      res.json(await c.authService.list(page, pageSize));
     }),
   );
 

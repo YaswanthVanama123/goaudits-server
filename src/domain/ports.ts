@@ -6,6 +6,8 @@ import type {
   ParsedAuditFields,
   ReportStats,
   ReportStatus,
+  RunKind,
+  RunLogEntry,
   SyncAttempt,
   SyncAttemptStatus,
   UserRole,
@@ -147,7 +149,11 @@ export interface ReportRepository {
   listSyncableIds(status: ReportStatus | ReportStatus[]): Promise<string[]>;
   listByCnr(cnr: string): Promise<ReportRecord[]>;
   siteSummaries(query?: ListReportsQuery): Promise<Paginated<SiteAggregate>>;
-  unmatchedAccountNumbers(): Promise<Array<{ cnr: string; count: number }>>;
+  unmatchedAccountNumbers(
+    page?: number,
+    pageSize?: number,
+  ): Promise<Paginated<{ cnr: string; count: number }>>;
+  unmatchedCnrCount(): Promise<number>;
   counts(): Promise<Record<ReportStatus, number>>;
   updateFields(id: string, fields: ParsedAuditFields): Promise<ReportRecord>;
   setRouteStarAccountNumber(id: string, value: string): Promise<void>;
@@ -250,7 +256,11 @@ export interface CompanyStore {
   duplicateAccountNumbers(): Promise<
     Array<{ accountNumber: string; companies: Array<{ biginId: string; name: string }> }>
   >;
-  companiesMissingCnr(limit?: number): Promise<Array<{ biginId: string; name: string }>>;
+  companiesMissingCnr(
+    page?: number,
+    pageSize?: number,
+  ): Promise<Paginated<{ biginId: string; name: string }>>;
+  missingCnrCount(): Promise<number>;
   accountNumberIndex(): Promise<Map<string, { biginId: string; name: string }>>;
   lastSyncedAt(): Promise<string | null>;
 }
@@ -276,8 +286,14 @@ export interface UserStore {
   findByUsername(username: string): Promise<UserRecord | null>;
   findById(id: string): Promise<UserRecord | null>;
   create(data: CreateUserData): Promise<UserRecord>;
-  list(): Promise<UserRecord[]>;
+  list(page?: number, pageSize?: number): Promise<Paginated<UserRecord>>;
   setPassword(id: string, passwordHash: string): Promise<UserRecord | null>;
   setActive(id: string, active: boolean): Promise<UserRecord | null>;
   setLastLogin(id: string, at: Date): Promise<void>;
+}
+
+export interface RunLogStore {
+  record(kind: RunKind, data: Omit<RunLogEntry, 'id' | 'at' | 'kind'>): Promise<void>;
+  recent(limit?: number): Promise<RunLogEntry[]>;
+  list(page?: number, pageSize?: number): Promise<Paginated<RunLogEntry>>;
 }

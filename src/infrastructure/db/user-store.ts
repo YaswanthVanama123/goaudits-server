@@ -1,6 +1,6 @@
 import { isValidObjectId } from 'mongoose';
 import type { UserRole } from '@shared';
-import type { CreateUserData, UserRecord, UserStore } from '../../domain/ports';
+import type { CreateUserData, Paginated, UserRecord, UserStore } from '../../domain/ports';
 import { UserModel } from './models';
 
 function toRecord(doc: Record<string, unknown>): UserRecord {
@@ -36,9 +36,18 @@ export class MongoUserStore implements UserStore {
     return toRecord(doc.toObject());
   }
 
-  async list(): Promise<UserRecord[]> {
-    const docs = await UserModel.find().sort({ createdAt: 1 }).lean();
-    return (docs as Array<Record<string, unknown>>).map(toRecord);
+  async list(page = 1, pageSize = 15): Promise<Paginated<UserRecord>> {
+    const p = Math.max(1, page);
+    const size = Math.min(200, Math.max(1, pageSize));
+    const [docs, total] = await Promise.all([
+      UserModel.find()
+        .sort({ createdAt: 1 })
+        .skip((p - 1) * size)
+        .limit(size)
+        .lean(),
+      UserModel.countDocuments(),
+    ]);
+    return { items: (docs as Array<Record<string, unknown>>).map(toRecord), total };
   }
 
   async setPassword(id: string, passwordHash: string): Promise<UserRecord | null> {
