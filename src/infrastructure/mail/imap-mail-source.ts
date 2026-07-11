@@ -71,12 +71,13 @@ export class ImapMailSource implements MailSource {
     }
   }
 
-  async fetchNewReports(opts: FetchReportsOptions = {}): Promise<FetchReportsResult> {
+  async fetchNewReports(
+    onEmail: (email: RawEmail) => Promise<void>,
+    opts: FetchReportsOptions = {},
+  ): Promise<FetchReportsResult> {
     if (!this.cfg.configured) throw new ConfigError('IMAP is not configured');
-    const limit = opts.limit ?? 50;
 
     const client = this.newClient();
-    const emails: RawEmail[] = [];
 
     await client.connect();
     const lock = await client.getMailboxLock(this.cfg.mailbox);
@@ -94,10 +95,8 @@ export class ImapMailSource implements MailSource {
       if (this.cfg.subjectFilter) criteria.subject = this.cfg.subjectFilter;
 
       const found = await client.search(criteria, { uid: true });
-      const candidates = (found || [])
-        .filter((uid) => uid > sinceUid)
-        .sort((a, b) => a - b)
-        .slice(0, limit);
+      const filtered = (found || []).filter((uid) => uid > sinceUid).sort((a, b) => a - b);
+      const candidates = opts.limit ? filtered.slice(0, opts.limit) : filtered;
 
       const target = this.cfg.fromAddress?.toLowerCase();
       let lastUid = sinceUid;
@@ -116,7 +115,7 @@ export class ImapMailSource implements MailSource {
             if (target && !addrs.includes(target)) {
               skipped++;
             } else {
-              emails.push(toRawEmail(parsed, uid, this.cfg.mailbox));
+              await onEmail(toRawEmail(parsed, uid, this.cfg.mailbox));
               matched++;
             }
           }
@@ -144,7 +143,7 @@ export class ImapMailSource implements MailSource {
         },
         'imap incremental fetch',
       );
-      return { emails, uidValidity, lastUid };
+      return { fetched: matched, uidValidity, lastUid };
     } finally {
       lock.release();
       await client.logout();

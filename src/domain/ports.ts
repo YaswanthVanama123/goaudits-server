@@ -35,13 +35,16 @@ export interface FetchReportsOptions {
 }
 
 export interface FetchReportsResult {
-  emails: RawEmail[];
+  fetched: number;
   uidValidity?: string;
   lastUid?: number;
 }
 
 export interface MailSource {
-  fetchNewReports(opts?: FetchReportsOptions): Promise<FetchReportsResult>;
+  fetchNewReports(
+    onEmail: (email: RawEmail) => Promise<void>,
+    opts?: FetchReportsOptions,
+  ): Promise<FetchReportsResult>;
   verifyConnection(): Promise<{ ok: boolean; message?: string }>;
 }
 
@@ -83,6 +86,7 @@ export interface FileStorage {
   save(key: string, content: Buffer): Promise<string>;
   read(path: string): Promise<Buffer>;
   exists(path: string): Promise<boolean>;
+  delete(path: string): Promise<void>;
 }
 
 
@@ -103,6 +107,8 @@ export interface CreateReportData {
   rawJson?: string;
   rawText?: string;
   pdfPath?: string;
+  attachmentName?: string;
+  attachmentFormat?: string;
 }
 
 export interface SetStatusExtra {
@@ -138,13 +144,14 @@ export interface ReportRepository {
   create(data: CreateReportData): Promise<ReportRecord>;
   findById(id: string): Promise<ReportRecord | null>;
   list(query?: ListReportsQuery): Promise<Paginated<ReportRecord>>;
-  listByStatus(status: ReportStatus | ReportStatus[], limit?: number): Promise<ReportRecord[]>;
+  listSyncableIds(status: ReportStatus | ReportStatus[]): Promise<string[]>;
   listByCnr(cnr: string): Promise<ReportRecord[]>;
   siteSummaries(query?: ListReportsQuery): Promise<Paginated<SiteAggregate>>;
   unmatchedAccountNumbers(): Promise<Array<{ cnr: string; count: number }>>;
   counts(): Promise<Record<ReportStatus, number>>;
   updateFields(id: string, fields: ParsedAuditFields): Promise<ReportRecord>;
   setRouteStarAccountNumber(id: string, value: string): Promise<void>;
+  clearStoredFile(id: string): Promise<void>;
   setStatus(id: string, status: ReportStatus, extra?: SetStatusExtra): Promise<ReportRecord>;
   addAttempt(reportId: string, status: SyncAttemptStatus, detail?: string): Promise<void>;
   listAttempts(reportId: string): Promise<SyncAttempt[]>;

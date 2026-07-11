@@ -16,7 +16,6 @@ prisma/dev.db-journal
 *.sqlite
 
 # Stored report PDFs
-storage/
 
 # Logs
 *.log

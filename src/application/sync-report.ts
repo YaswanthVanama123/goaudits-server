@@ -64,6 +64,7 @@ export class SyncReport {
     }
 
     if (!cnr) {
+      await this.discardStoredFile(report);
       const updated =
         report.status === 'skipped'
           ? report
@@ -107,6 +108,7 @@ export class SyncReport {
         errorMessage: null,
       });
       await this.repo.addAttempt(id, 'success', `${company.module}/${company.recordId} (${label})`);
+      await this.discardStoredFile(report);
       this.logger.info(
         { id, company, filename },
         'report synced to Bigin (company note + attachment)',
@@ -131,5 +133,19 @@ export class SyncReport {
     if (remote) return { ref: remote, label: `RouteStar ${cnr}` };
 
     return null;
+  }
+
+  private async discardStoredFile(report: ReportRecord): Promise<void> {
+    if (!report.pdfPath) return;
+    try {
+      await this.storage.delete(report.pdfPath);
+    } catch (err) {
+      this.logger.warn(
+        { id: report.id, err: err instanceof Error ? err.message : String(err) },
+        'could not delete stored attachment',
+      );
+    }
+    await this.repo.clearStoredFile(report.id);
+    report.pdfPath = undefined;
   }
 }

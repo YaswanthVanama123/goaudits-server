@@ -11,7 +11,7 @@ export class SyncPending {
   ) {}
 
   async run(
-    { limit = 200, includeSkipped = false }: { limit?: number; includeSkipped?: boolean } = {},
+    { includeSkipped = false }: { includeSkipped?: boolean } = {},
   ): Promise<SyncPendingResult> {
     const result: SyncPendingResult = {
       processed: 0,
@@ -25,21 +25,21 @@ export class SyncPending {
     const statuses: ReportStatus[] = includeSkipped
       ? ['queued', 'unmatched', 'skipped']
       : ['queued', 'unmatched'];
-    const backlog = await this.repo.listByStatus(statuses, limit);
-    for (const r of backlog) {
+    const ids = await this.repo.listSyncableIds(statuses);
+    for (const id of ids) {
       result.processed++;
       try {
-        const sync = await this.syncReport.run(r.id);
+        const sync = await this.syncReport.run(id);
         if (sync.ok) result.synced++;
         else if (sync.report.status === 'unmatched') result.unmatched++;
         else if (sync.report.status === 'skipped') result.skipped++;
         else {
           result.failed++;
-          if (sync.message) result.errors.push(`${r.id}: ${sync.message}`);
+          if (sync.message) result.errors.push(`${id}: ${sync.message}`);
         }
       } catch (err) {
         result.failed++;
-        result.errors.push(`${r.id}: ${err instanceof Error ? err.message : String(err)}`);
+        result.errors.push(`${id}: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
 

@@ -31,6 +31,8 @@ const reportSchema = new Schema(
     rawJson: { type: String },
     rawText: { type: String },
     pdfPath: { type: String },
+    attachmentName: { type: String },
+    attachmentFormat: { type: String },
 
     biginRecordId: { type: String },
     biginModule: { type: String },

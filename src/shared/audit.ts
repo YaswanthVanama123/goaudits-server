@@ -41,6 +41,8 @@ export interface AuditReport extends ParsedAuditFields {
   subject?: string;
   fromAddress?: string;
   pdfAvailable: boolean;
+  attachmentName?: string;
+  attachmentFormat?: string;
   biginRecordId?: string;
   biginModule?: string;
   errorMessage?: string;

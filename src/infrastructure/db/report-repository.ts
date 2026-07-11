@@ -50,6 +50,8 @@ function toRecord(doc: ReportDoc): ReportRecord {
     auditor: doc.auditor ?? undefined,
     summary: doc.summary ?? undefined,
     pdfAvailable: Boolean(doc.pdfPath),
+    attachmentName: doc.attachmentName ?? undefined,
+    attachmentFormat: doc.attachmentFormat ?? undefined,
     biginRecordId: doc.biginRecordId ?? undefined,
     biginModule: doc.biginModule ?? undefined,
     errorMessage: doc.errorMessage ?? undefined,
@@ -97,6 +99,8 @@ export class MongoReportRepository implements ReportRepository {
       rawJson: data.rawJson,
       rawText: data.rawText,
       pdfPath: data.pdfPath,
+      attachmentName: data.attachmentName,
+      attachmentFormat: data.attachmentFormat,
     });
     return toRecord(doc);
   }
@@ -127,12 +131,10 @@ export class MongoReportRepository implements ReportRepository {
     return { items: docs.map(toRecord), total };
   }
 
-  async listByStatus(status: ReportStatus | ReportStatus[], limit = 500): Promise<ReportRecord[]> {
+  async listSyncableIds(status: ReportStatus | ReportStatus[]): Promise<string[]> {
     const filter = { status: Array.isArray(status) ? { $in: status } : status };
-    const docs = await ReportModel.find(filter)
-      .sort({ receivedAt: 1 })
-      .limit(Math.max(1, limit));
-    return docs.map(toRecord);
+    const docs = await ReportModel.find(filter).sort({ receivedAt: 1 }).select('_id').lean();
+    return (docs as Array<{ _id: unknown }>).map((d) => String(d._id));
   }
 
   async listByCnr(cnr: string): Promise<ReportRecord[]> {
@@ -236,6 +238,10 @@ export class MongoReportRepository implements ReportRepository {
 
   async setRouteStarAccountNumber(id: string, value: string): Promise<void> {
     await ReportModel.findByIdAndUpdate(id, { routeStarAccountNumber: value });
+  }
+
+  async clearStoredFile(id: string): Promise<void> {
+    await ReportModel.findByIdAndUpdate(id, { $unset: { pdfPath: '' } });
   }
 
   async setStatus(id: string, status: ReportStatus, extra?: SetStatusExtra): Promise<ReportRecord> {
