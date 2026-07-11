@@ -8,7 +8,6 @@ import { authMiddleware, requireAdmin } from './interface/http/auth-middleware';
 import { authRouter } from './interface/http/routes/auth';
 import { biginRouter } from './interface/http/routes/bigin';
 import { companiesRouter } from './interface/http/routes/companies';
-import { customersRouter } from './interface/http/routes/customers';
 import { automationRouter } from './interface/http/routes/automation';
 import { dataQualityRouter } from './interface/http/routes/data-quality';
 import { healthRouter } from './interface/http/routes/health';
@@ -42,7 +41,6 @@ export function createServer(c: Container): Express {
   app.use('/api/automation', auth, automationRouter(c));
   app.use('/api/history', auth, historyRouter(c));
   app.use('/api/locations', auth, locationsRouter(c));
-  app.use('/api/customers', auth, customersRouter(c));
   app.use('/api/companies', auth, companiesRouter(c));
   app.use('/api/settings', auth, settingsRouter(c));
   app.use('/api/bigin', auth, biginRouter(c));

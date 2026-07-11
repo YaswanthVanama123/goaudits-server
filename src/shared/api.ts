@@ -80,7 +80,6 @@ export interface AppSettings {
     configured: boolean;
   };
   bigin: BiginConnectionStatus;
-  routestar: { configured: boolean };
   db: { connected: boolean };
 }
 

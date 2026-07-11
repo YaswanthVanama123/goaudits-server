@@ -5,15 +5,12 @@ import { ReportService } from './application/report-service';
 import { RunLock } from './application/run-lock';
 import { SiteService } from './application/site-service';
 import { SyncCompanies } from './application/sync-companies';
-import { SyncCustomers } from './application/sync-customers';
 import { SyncPending } from './application/sync-pending';
 import { SyncReport } from './application/sync-report';
 import { biginConfigured, env, imapConfigured, storageDir } from './config/env';
 import type {
   CompanyStore,
   CrmClient,
-  CustomerSource,
-  CustomerStore,
   FileStorage,
   LocationDirectory,
   MailSource,
@@ -23,7 +20,6 @@ import type {
 import { BiginClient } from './infrastructure/crm/bigin-client';
 import { MongoBiginTokenStore } from './infrastructure/crm/bigin-token-store';
 import { MongoCompanyStore } from './infrastructure/db/company-store';
-import { MongoCustomerStore } from './infrastructure/db/customer-store';
 import { MongoMailSyncStateStore } from './infrastructure/db/mail-sync-state-store';
 import { MongoReportRepository } from './infrastructure/db/report-repository';
 import { MongoRunLogStore } from './infrastructure/db/run-log-store';
@@ -31,7 +27,6 @@ import { MongoUserStore } from './infrastructure/db/user-store';
 import { MongoLocationDirectory } from './infrastructure/db/reference-directory';
 import { ImapMailSource } from './infrastructure/mail/imap-mail-source';
 import { DefaultReportParser } from './infrastructure/parsing/report-parser';
-import { RouteStarScraper } from './infrastructure/scraping/routestar-scraper';
 import { LocalFileStorage } from './infrastructure/storage/file-storage';
 import { logger } from './lib/logger';
 
@@ -41,9 +36,6 @@ export interface Container {
   mailSource: MailSource;
   crm: CrmClient;
   directory: LocationDirectory;
-  customers: CustomerStore;
-  customerSource: CustomerSource;
-  syncCustomers: SyncCustomers;
   companies: CompanyStore;
   syncCompanies: SyncCompanies;
   reportService: ReportService;
@@ -63,7 +55,6 @@ export function buildContainer(): Container {
   const storage = new LocalFileStorage(storageDir);
   const parser = new DefaultReportParser();
   const directory = new MongoLocationDirectory();
-  const customers = new MongoCustomerStore();
   const companies = new MongoCompanyStore();
 
   const mailSource = new ImapMailSource(
@@ -101,16 +92,6 @@ export function buildContainer(): Container {
     logger,
   );
 
-  const customerSource = new RouteStarScraper(
-    {
-      baseUrl: env.ROUTESTAR_BASE_URL,
-      username: env.ROUTESTAR_USERNAME,
-      password: env.ROUTESTAR_PASSWORD,
-      headless: env.PUPPETEER_HEADLESS,
-    },
-    logger,
-  );
-  const syncCustomers = new SyncCustomers(customerSource, customers, logger);
   const syncCompanies = new SyncCompanies(crm, companies, logger);
 
   const syncReport = new SyncReport(repo, crm, storage, companies, logger);
@@ -141,9 +122,6 @@ export function buildContainer(): Container {
     mailSource,
     crm,
     directory,
-    customers,
-    customerSource,
-    syncCustomers,
     companies,
     syncCompanies,
     reportService,

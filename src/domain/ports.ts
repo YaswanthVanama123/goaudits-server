@@ -189,63 +189,15 @@ export interface LocationRef {
   routeStarCustomerName?: string;
 }
 
-export interface CustomerRef {
-  customerId: string;
-  customerName?: string;
-  company?: string;
-  email?: string;
-  phone?: string;
-  accountNumber?: string;
-  active?: boolean;
-}
-
 export interface LocationDirectory {
   searchLocations(query: string, page?: number, pageSize?: number): Promise<Paginated<LocationRef>>;
   getLocation(locationId: string): Promise<LocationRef | null>;
-}
-
-
-export interface ScrapedCustomer {
-  routeStarId: string;
-  name?: string;
-  address?: string;
-  city?: string;
-  state?: string;
-  zipCode?: string;
-  phone?: string;
-  email?: string;
-  company?: string;
-  isActive?: boolean;
-  isPaperless?: boolean;
-  grouping?: string;
-  onRoute?: string;
-  createdInRouteStar?: string;
-  account?: string;
-  salesRep?: string;
-  customerType?: string;
-  balance?: number;
-  detailUrl?: string;
-}
-
-export interface CustomerSource {
-  readonly configured: boolean;
-  fetchCustomers(
-    onPage: (customers: ScrapedCustomer[], pageNumber: number) => Promise<void>,
-    onProgress?: (percent: number, message: string) => void,
-  ): Promise<number>;
 }
 
 export interface UpsertResult {
   created: number;
   updated: number;
   errors: number;
-}
-
-export interface CustomerStore {
-  upsertMany(customers: ScrapedCustomer[]): Promise<UpsertResult>;
-  search(query: string, page?: number, pageSize?: number): Promise<Paginated<CustomerRef>>;
-  get(routeStarId: string): Promise<CustomerRef | null>;
-  lastSyncedAt(): Promise<string | null>;
 }
 
 export interface CompanyStore {

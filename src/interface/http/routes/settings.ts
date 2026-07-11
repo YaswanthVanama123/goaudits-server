@@ -25,7 +25,6 @@ export function settingsRouter(c: Container): Router {
           configured: imapConfigured,
         },
         bigin,
-        routestar: { configured: c.customerSource.configured },
         db: { connected: isMongoConnected() },
       };
       res.json(settings);

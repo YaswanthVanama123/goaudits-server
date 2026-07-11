@@ -53,13 +53,6 @@ const EnvSchema = z.object({
   ADMIN_USERNAME: z.string().default('admin'),
   ADMIN_PASSWORD: z.string().default('Admin@123'),
 
-  ROUTESTAR_BASE_URL: z.string().default('https://emnrv.routestar.online'),
-  ROUTESTAR_USERNAME: z.string().default(''),
-  ROUTESTAR_PASSWORD: z.string().default(''),
-  CUSTOMER_SYNC_CRON: z.string().default('0 3 * * *'),
-  AUTO_CUSTOMER_SYNC: boolish(false),
-  PUPPETEER_HEADLESS: boolish(true),
-
   GOAUDITS_USERNAME: z.string().default(''),
   GOAUDITS_PASSWORD: z.string().default(''),
 
