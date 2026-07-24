@@ -1,0 +1,100 @@
+name: Deploy backend
+
+# Auto-deploys to the DigitalOcean droplet on every push to main.
+# Flow: typecheck in CI  →  (if green) SSH into the droplet, pull main,
+#        install deps, reload PM2, health-check.
+#
+# Required GitHub repo secrets (Settings → Secrets and variables → Actions):
+#   SSH_HOST  → 104.236.83.221
+#   SSH_USER  → root
+#   SSH_KEY   → the PRIVATE deploy key (contents of the id_ed25519 file)
+#   SSH_PORT  → 22            (optional; defaults to 22 if unset)
+# See DEPLOY.md for one-time setup.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch: {} # allow manual "Run workflow" from the Actions tab
+
+# Never let two deploys run at once; don't cancel one that's mid-flight.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+  deploy:
+    name: Deploy to droplet
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Only deploy for real pushes/dispatches on main, never from forks.
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: SSH → pull, install, reload, health-check
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          command_timeout: 12m
+          script_stop: true
+          script: |
+            set -e
+
+            # Make node / npm / pm2 available in this non-interactive shell
+            # (harmless if Node was installed via apt instead of nvm).
+            export NVM_DIR="$HOME/.nvm"
+            [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+
+            APP_DIR="/var/www/goaudits-server"
+            cd "$APP_DIR"
+
+            echo "→ Fetching latest main…"
+            git fetch --prune origin main
+            git reset --hard origin/main
+
+            echo "→ Installing dependencies (incl. tsx runtime)…"
+            npm ci --include=dev
+
+            echo "→ Reloading app via PM2…"
+            pm2 startOrReload ecosystem.config.cjs --update-env
+            pm2 save
+
+            echo "→ Health check…"
+            PORT="$(sed -n 's/^PORT=\([0-9]*\).*/\1/p' .env 2>/dev/null | tail -n1)"
+            PORT="${PORT:-4000}"
+            for i in $(seq 1 10); do
+              if curl -fsS "http://127.0.0.1:${PORT}/api/health" >/dev/null; then
+                echo "✓ Health check passed on port ${PORT}."
+                exit 0
+              fi
+              echo "  …not ready yet (attempt ${i}/10), retrying in 2s"
+              sleep 2
+            done
+
+            echo "✗ Health check failed — recent PM2 logs:"
+            pm2 logs goaudits-server --lines 40 --nostream || true
+            exit 1
